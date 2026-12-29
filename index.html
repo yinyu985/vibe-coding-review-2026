@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Vibe Coding Review 2026 · 你对 AI 说得最多的两个字是什么？</title>
+<link rel="icon" href="./favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" href="./favicon.svg" type="image/svg+xml" sizes="any">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png" sizes="180x180">
 <meta name="description" content="从 48,392 字的提示词，到消失的 137 天。翻开你的 2026 Vibe Coding 年度报告。">
 <meta property="og:title" content="你对 AI 说得最多的两个字是什么？ · Vibe Coding Review 2026">
 <meta property="og:description" content="从第一条 Prompt 到新年零点，写给今年用 AI 做过东西的你。">
@@ -114,6 +117,7 @@ dialog::backdrop{background:#15101dd1}
 dialog label,dialog h2{display:block;font-size:21px;font-weight:800;margin:0}
 @container(width < 400px){dialog .actions>*{padding:0 5px;font-size:13px}dialog .actions{gap:5px}dialog{padding:16px}}
 dialog p{font-size:14px;margin:12px 0}
+dialog:has(>img.landscape){width:min(92%,96cqh + 48px,800px)}
 dialog img{display:block;width:100%;height:auto;max-height:min(54cqh,460px);object-fit:contain}
 .actions{display:flex;gap:8px;margin-top:16px}
 .actions>*{border:1.5px solid var(--ink);border-radius:26px;display:grid;place-items:center;font-size:14px;min-height:44px;font-weight:650;flex:1;white-space:nowrap;padding:0 10px}
@@ -1299,6 +1303,12 @@ function animateCrew(now){
  parade.last=now
  paintCrew((now-parade.start)/1000)
 }
+function wideLayout(w,h){
+ return w/h>1.04||(h<460&&w>510)
+}
+function landscapePoster(i){
+ return i!==last&&(book.clientWidth>=900||wideLayout(book.clientWidth,book.clientHeight))
+}
 function draw(i,canvas,art,targets,poster=false){
  const receipt=i===last
  if(receipt&&!poster){
@@ -1310,7 +1320,9 @@ function draw(i,canvas,art,targets,poster=false){
   canvas.style.height=Math.round(width*913/376)+'px'
   placeCrew(width)
  }
- const W=poster?1080:canvas.clientWidth,H=poster?(receipt?3040:1440):canvas.clientHeight
+ const landscape=poster&&landscapePoster(i)
+ const W=poster?(landscape?1920:1080):canvas.clientWidth
+ const H=poster?(receipt?3040:landscape?1080:1440):canvas.clientHeight
  if(!W||!H)return
  const ratio=poster?1:Math.min(2.5,Math.max(1.5,devicePixelRatio||1),Math.sqrt(2200000/(W*H)))
  canvas.width=Math.floor(W*ratio);canvas.height=Math.floor(H*ratio)
@@ -1319,13 +1331,13 @@ function draw(i,canvas,art,targets,poster=false){
  const chapter=chapters[i],{bg,accent,mode,id}=chapter,t=content(i,poster)
  const show=poster||reducedMotion.matches||revealed===i
  g.fillStyle=bg;g.fillRect(0,0,W,H)
- const wide=W/H>1.04||(H<460&&W>510)
+ const wide=wideLayout(W,H)
  const margin=poster?71:Math.min(74,Math.max(18,W*.058))
  const start=poster?(receipt?595:155):receipt?0:Math.max(51,Math.min(80,H*.095))
  const end=poster?87:receipt?0:45
  const avail=H-start-end
  const usable=wide?Math.min(W-2*margin,avail*2.7):W-2*margin
- const tw=wide?usable*.495:Math.min(usable,avail*.87)
+ const tw=wide?usable*(landscape ? .47 : .495):Math.min(usable,avail*.87)
  const tx=wide?(W-usable)/2:(W-tw)/2
  const s=Math.min(tw/350,avail/(wide?265:515))
  const cw=tw/s
@@ -1614,7 +1626,7 @@ function draw(i,canvas,art,targets,poster=false){
   label(pad(i+1)+'   /   '+pad(totalPages),W-margin,92,30,750,320,mono,ink,0,'right')
   logo(g,'x',margin+16,H-59,32)
   label('@yinyu985',margin+43,H-48,31,750,410,mono)
-  label('虚构数据   /   2026',W-margin,H-48,26,650,480,mono,ink,0,'right')
+  label('2026',W-margin,H-48,26,650,480,mono,ink,0,'right')
  }
  // Fine two-tone print grain.
  if(!noise){
@@ -1888,7 +1900,13 @@ function exportImage(i){
 function save(){
  const url=exportImage(current)
  popup.innerHTML='<img alt="本页图片"><p>可长按图片保存，或下载 PNG。</p><div class="actions"><button id="cancel" class="outline">关闭</button><a id="download" class="mainbtn" download="vibe-2026-'+(current+1)+'.png">下载图片</a></div>'
- popup.querySelector('img').src=url;$('download').href=url
+ const preview=popup.querySelector('img')
+ preview.src=url
+ if(landscapePoster(current)){
+  preview.className='landscape'
+  popup.querySelector('p').textContent='横版 PNG · 1920 × 1080'
+ }
+ $('download').href=url
  $('cancel').onclick=()=>popup.close()
  popup.showModal()
 }
