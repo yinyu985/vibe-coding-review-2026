@@ -1314,6 +1314,60 @@ function wideLayout(w,h){
 function landscapePoster(i){
  return i!==last&&(book.clientWidth>=900||wideLayout(book.clientWidth,book.clientHeight))
 }
+// The saved PNG keeps the page's brand corners (wordmark, music, progress, handle)
+// but leaves out interactive controls such as 存图 and the swipe/share prompts.
+function chromeFont(g,font,spacing){g.font=font;if('letterSpacing' in g)g.letterSpacing=spacing+'px';g.textBaseline='alphabetic'}
+function chromeWidth(g,text,font,spacing=0){
+ g.save();chromeFont(g,font,spacing);const w=g.measureText(text).width;g.restore();return w
+}
+function chromeText(g,text,x,cy,font,color,spacing=0,align='left'){
+ g.save();chromeFont(g,font,spacing);g.fillStyle=color;g.textAlign=align
+ const size=parseFloat(/(\d+(?:\.\d+)?)px/.exec(font)[1]),m=g.measureText('M')
+ const asc=m.fontBoundingBoxAscent??m.actualBoundingBoxAscent??size*.8,desc=m.fontBoundingBoxDescent??m.actualBoundingBoxDescent??size*.2
+ g.fillText(text,x,cy+(asc-desc)/2);g.restore()
+}
+function drawChrome(g,W,H,index,playing){
+ const cw=W/100,cqh=H/100
+ const gap=Math.min(74,Math.max(18,cw*5.8))
+ const top=Math.min(24,Math.max(5,cqh*1.9)),hc=top+22
+ // Header left: mascot mark + wordmark, including the little trailing underscore.
+ const hfs=Math.min(19,Math.max(15,cw*2.2)),ms=hfs*1.8,mk=ms/36
+ g.save();g.translate(gap-2*mk,hc-ms/2-2*mk);g.scale(mk,mk)
+ g.fillStyle=ink;g.fill(new Path2D(mascotShape))
+ g.fillStyle=paper;for(const px of [16,26]){g.beginPath();g.ellipse(px,px===16?19:18,4.5,6,0,0,Math.PI*2);g.fill()}
+ g.fillStyle=ink;for(const px of [18,28]){g.beginPath();g.ellipse(px,px===18?19:18,2,3,0,0,Math.PI*2);g.fill()}
+ g.restore()
+ const titleFont='800 '+hfs+'px Menlo,Consolas,monospace',titleSpacing=-.04*hfs
+ const titleX=gap+ms+6,titleW=chromeWidth(g,'VIBE CODING',titleFont,titleSpacing)
+ chromeText(g,'VIBE CODING',titleX,hc,titleFont,ink,titleSpacing)
+ g.fillStyle=ink;g.fillRect(titleX+titleW+6-.32*hfs,hc+.34*hfs-.085*hfs,.5*hfs,.17*hfs)
+ // Header right: only the music toggle; buttons like 存图 stay out of the picture.
+ const soundC=W-gap-22,soundK=32/34,soundCol=playing?paper:ink
+ g.save()
+ if(playing){g.fillStyle=ink;g.beginPath();g.arc(soundC,hc,16,0,Math.PI*2);g.fill()}
+ g.translate(soundC-16,hc-16);g.scale(soundK,soundK)
+ g.strokeStyle=soundCol;g.fillStyle=soundCol;g.lineWidth=1.6;g.lineCap='round';g.lineJoin='round'
+ g.beginPath();g.arc(17,17,16,0,Math.PI*2);g.stroke()
+ g.beginPath();g.moveTo(14,22);g.lineTo(14,12);g.lineTo(23,10);g.lineTo(23,20);g.stroke()
+ for(const [ex,ey] of [[12,22],[21,20]]){g.beginPath();g.ellipse(ex,ey,2.3,1.8,0,0,Math.PI*2);g.fill()}
+ if(!playing){g.lineWidth=2;g.beginPath();g.moveTo(8,7);g.lineTo(26,27);g.stroke()}
+ g.restore()
+ // Footer: only progress at left and the handle at right. No swipe/share prompts.
+ const footY=H-44,fc=footY+22
+ const mono='Menlo,Consolas,monospace',monoFont='600 12px '+mono,monoSpacing=-.03*12
+ const p1=pad(index+1),p2=pad(totalPages),p1W=chromeWidth(g,p1,monoFont,monoSpacing)
+ chromeText(g,p1,gap,fc,monoFont,ink,monoSpacing)
+ const barW=Math.min(72,Math.max(26,cw*.08)),barX=gap+p1W+5,barY=footY+20.5,barH=3
+ g.save();g.fillStyle='#16141b28';g.beginPath();g.roundRect(barX,barY,barW,barH,barH/2);g.fill()
+ g.beginPath();g.roundRect(barX,barY,barW,barH,barH/2);g.clip();g.fillStyle=ink;g.fillRect(barX,barY,barW*(index+1)/totalPages,barH);g.restore()
+ chromeText(g,p2,barX+barW+5,fc,monoFont,ink,monoSpacing)
+ g.save();g.fillStyle=ink
+ const xmS=13,xmW=chromeWidth(g,'@yinyu985',monoFont,monoSpacing)
+ const handleX=W-gap-(xmS+4+xmW)
+ g.save();g.translate(handleX,fc-xmS/2);g.scale(xmS/24,xmS/24);g.fill(new Path2D(glyphs.x));g.restore()
+ chromeText(g,'@yinyu985',handleX+xmS+4,fc,monoFont,ink,monoSpacing)
+ g.restore()
+}
 function draw(i,canvas,art,targets,poster=false){
  const receipt=i===last
  if(receipt&&!poster){
@@ -1624,15 +1678,7 @@ function draw(i,canvas,art,targets,poster=false){
    }
   }
  }
- if(poster){
-  if(receipt)crew.forEach((_,j)=>g.drawImage(portraitOf(j),44+j*180,139+(j%2)*172,272,272))
-  stamp(margin+27,76,1.5)
-  label('VIBE CODING_',margin+66,90,38,800,640,mono,ink,.7)
-  label(pad(i+1)+'   /   '+pad(totalPages),W-margin,92,30,750,320,mono,ink,0,'right')
-  logo(g,'x',margin+16,H-59,32)
-  label('@yinyu985',margin+43,H-48,31,750,410,mono)
-  label('2026',W-margin,H-48,26,650,480,mono,ink,0,'right')
- }
+ if(poster&&receipt)crew.forEach((_,j)=>g.drawImage(portraitOf(j),44+j*180,139+(j%2)*172,272,272))
  // Fine two-tone print grain.
  if(!noise){
   noise=document.createElement('canvas');noise.width=noise.height=180
@@ -1645,6 +1691,9 @@ function draw(i,canvas,art,targets,poster=false){
   ctx.save();ctx.setTransform(1,0,0,1,0,0)
   if(ctx===ag&&art)ctx.globalCompositeOperation='source-atop'
   ctx.fillStyle=ctx.createPattern(noise,'repeat');ctx.fillRect(0,0,canvas.width,canvas.height);ctx.restore()
+ }
+ if(poster){
+  g.save();g.setTransform(1,0,0,1,0,0);drawChrome(g,W,H,i,score.playing);g.restore()
  }
 }
 let noise
@@ -2123,6 +2172,7 @@ async function playScore(){
  clearTimeout(score.timer)
  const token=++score.request
  score.playing=true
+ score.blocked=false
  syncScoreUI()
  try{
   if(!score.ctx){
@@ -2142,24 +2192,42 @@ async function playScore(){
     return response.arrayBuffer()
    }).then(data=>score.ctx.decodeAudioData(data))
   }
-  const [buffer]=await Promise.all([score.loading,resume])
+  // The music is on by default. Browsers may keep resume() pending (or reject it)
+  // until the first interaction; the gesture listeners below then start this score.
+  let buffer
+  try{buffer=await score.loading;await resume}
+  catch(e){
+   if(token!==score.request)return
+   if(e?.name==='NotAllowedError'||e?.name==='InvalidStateError'){score.blocked=true;return}
+   throw e
+  }
   if(token!==score.request)return
+  if(score.ctx.state!=='running'){score.blocked=true;return}
   score.buffer=buffer
   updateMusicVolume()
   switchCue(cueFor(current))
   if(document.hidden)await score.ctx.suspend()
  }catch(e){
   if(token!==score.request)return
-  score.loading=null;score.playing=false
+  score.loading=null;score.playing=false;score.auto=false
   syncScoreUI()
   console.error(e)
  }
 }
+function startScoreOnGesture(){
+ if(!score.auto||!score.playing||score.active)return
+ if(score.ctx?.state==='running')return
+ playScore()
+}
+for(const type of ['pointerdown','pointerup','keydown','touchend','click','wheel'])
+ window.addEventListener(type,startScoreOnGesture,{capture:true,passive:true})
 function toggleSound(){
- if(!score.playing)return playScore()
+ if(!score.playing){score.auto=true;return playScore()}
  clearTimeout(score.timer)
  score.request++
  score.playing=false
+ score.auto=false
+ score.blocked=false
  score.ctx?.suspend()
  syncScoreUI()
 }
@@ -2170,6 +2238,8 @@ document.addEventListener('visibilitychange',()=>{
 })
 
 activate(0)
+score.auto=true
+playScore()
 </script>
 </body>
 </html>
