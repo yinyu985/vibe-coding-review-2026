@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <a href="https://yinyu985.github.io/vibe-coding-review-2026/"><strong>打开年度报告</strong></a> ·
+  <a href="https://vibe-coding-review-2026.pages.dev/"><strong>打开年度报告</strong></a> ·
   <a href="#怎么玩">怎么玩</a> ·
   <a href="https://github.com/yinyu985/vibe-coding-review-2026/issues">再贡献一个梗</a>
 </p>

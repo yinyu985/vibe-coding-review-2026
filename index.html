@@ -10,7 +10,7 @@
 <meta name="description" content="从 48,392 字的提示词，到消失的 137 天。翻开你的 2026 Vibe Coding 年度报告。">
 <meta property="og:title" content="你对 AI 说得最多的两个字是什么？ · Vibe Coding Review 2026">
 <meta property="og:description" content="从第一条 Prompt 到新年零点，写给今年用 AI 做过东西的你。">
-<meta property="og:image" content="https://yinyu985.github.io/vibe-coding-review-2026/docs/images/cover.png">
+<meta property="og:image" content="https://vibe-coding-review-2026.pages.dev/docs/images/cover.png">
 <meta property="og:image:alt" content="这一年，你对 AI 说得最多的是哪句话？">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:creator" content="@yinyu985">
@@ -2185,7 +2185,7 @@ async function playScore(){
   if(!score.loading){
    // A file:// copy cannot fetch a sibling MP3. Use the published track there.
    const url=location.protocol==='file:'
-    ? 'https://yinyu985.github.io/vibe-coding-review-2026/audio/continue-2026.mp3'
+    ? 'https://vibe-coding-review-2026.pages.dev/audio/continue-2026.mp3'
     : './audio/continue-2026.mp3'
    score.loading=fetch(url).then(response=>{
     if(!response.ok)throw new Error('Audio HTTP '+response.status)
